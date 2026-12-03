@@ -1,0 +1,27 @@
+@startuml
+title SEQ01 - CU03 Reservar tutoría
+actor Estudiante as E
+participant "servicio: ReservaService" as S
+participant "bloque: BloqueDisponibilidad" as B
+participant "reserva: Reserva" as R
+participant "auditoría: RegistroAuditoria" as A
+participant "notificador: Notificador" as N
+E -> S : crearReserva(estudiante, bloque)
+activate S
+note over S,B : Revalidación transaccional de disponibilidad\ncon protección contra reservas concurrentes
+S -> B : estaDisponible()
+B --> S : disponible
+alt [horario disponible]
+  create R
+  S -> R : <<create>>(estudiante, bloque)
+  S -> R : confirmar()
+  S -> B : ocupar()
+  note over S,B : Confirmación y ocupación atómicas\nantes de enviar notificaciones
+  S -> A : registrar(autor, "RESERVA", fechaHora)
+  S -> N : enviarConfirmacion(reserva)
+  S --> E : reserva confirmada
+else [horario ocupado]
+  S --> E : conflicto de disponibilidad
+end
+deactivate S
+@enduml

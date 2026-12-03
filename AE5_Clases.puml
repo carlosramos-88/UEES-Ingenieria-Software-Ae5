@@ -1,0 +1,63 @@
+@startuml
+skinparam classAttributeIconSize 0
+hide empty members
+class Estudiante {
+- id: String
+- nombre: String
+- correo: String
+}
+class Docente {
+- id: String
+- nombre: String
+- correo: String
+}
+class BloqueDisponibilidad {
+- id: String
+- inicio: LocalDateTime
+- fin: LocalDateTime
+- estado: EstadoBloque
++ estaDisponible(): boolean
++ ocupar(): void
++ liberar(): void
+}
+class Reserva {
+- id: String
+- estado: EstadoReserva
+- fechaCreacion: LocalDateTime
++ confirmar(): void
++ cancelar(): void
+}
+class ReservaService {
++ crearReserva(estudiante: Estudiante, bloque: BloqueDisponibilidad): ResultadoReserva
++ cancelarReserva(estudiante: Estudiante, reserva: Reserva): ResultadoCancelacion
+}
+class PoliticaCancelacion {
+- plazoMinimoHoras: int
++ permiteCancelar(reserva: Reserva, ahora: LocalDateTime): boolean
+}
+interface Notificador {
++ enviarConfirmacion(reserva: Reserva): void
++ enviarCancelacion(reserva: Reserva): void
+}
+class RegistroAuditoria {
++ registrar(autor: String, accion: String, fechaHora: LocalDateTime): void
+}
+Docente "1" -- "0..*" BloqueDisponibilidad : publica >
+Estudiante "1" -- "0..*" Reserva : solicita >
+BloqueDisponibilidad "1" -- "0..*" Reserva : historial >
+ReservaService ..> BloqueDisponibilidad : valida / ocupa / libera
+ReservaService ..> Reserva : crea / actualiza
+ReservaService ..> PoliticaCancelacion : valida plazo
+ReservaService ..> Notificador : solicita avisos
+ReservaService ..> RegistroAuditoria : registra eventos
+note right of BloqueDisponibilidad
+{invariante} máximo una Reserva
+en estado Confirmada por bloque.
+Las reservas Canceladas se conservan
+como historial.
+end note
+note bottom of PoliticaCancelacion
+Plazo institucional pendiente de aprobar.
+No se fija valor numérico en Ae5.
+end note
+@enduml

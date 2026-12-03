@@ -1,0 +1,26 @@
+@startuml
+title SEQ02 - CU05 Cancelar tutoría
+actor Estudiante as E
+participant "servicio: ReservaService" as S
+participant "política: PoliticaCancelacion" as P
+participant "reserva: Reserva" as R
+participant "bloque: BloqueDisponibilidad" as B
+participant "auditoría: RegistroAuditoria" as A
+participant "notificador: Notificador" as N
+E -> S : cancelarReserva(estudiante, reserva)
+activate S
+note over S : Verifica titularidad y estado confirmado\nsegún autorización RF09
+S -> P : permiteCancelar(reserva, ahora)
+P --> S : permitida
+alt [titular autorizado, confirmada y dentro del plazo]
+  S -> R : cancelar()
+  S -> B : liberar()
+  note over S,B : Cancelación y liberación atómicas
+  S -> A : registrar(autor, "CANCELACIÓN", fechaHora)
+  S -> N : enviarCancelacion(reserva)
+  S --> E : cancelación aceptada
+else [plazo vencido o autorización inválida]
+  S --> E : solicitud rechazada y motivo
+end
+deactivate S
+@enduml
